@@ -25,6 +25,9 @@ tells every game to:
 - **One game is one run.** It starts when the balloon is let go and ends when one comes
   down. It reports each stage as it is reached, and finishes `completed`, with the count as
   the score: keeping a balloon up is played, not won or lost.
+- **A count of 10 awards a balloon to hold, and 30 a party hat**, with `run.award`, once
+  the balloon is down and before the run finishes. The arcade shows the card, and the
+  dressing room says where they are won, from `arcade.json`.
 - **It saves the last stage reached and the best count**, once a game gets to ten. So
   "Continue from 20" picks up there, on that computer or another. A worse game never takes
   a place or a best away.

@@ -1,4 +1,8 @@
 {
   "title": "Keepy Uppy",
-  "picture": "picture.svg"
+  "picture": "picture.svg",
+  "awards": [
+    { "item": "hand.balloon", "for": "Reach 10 bumps" },
+    { "item": "head.party-hat", "for": "Reach 30 bumps" }
+  ]
 }

@@ -11,6 +11,12 @@ const { jamma } = await import('/jamma.js').catch(() => ({}));
 const main = document.querySelector('main');
 const find = (selector) => main.querySelector(selector);
 
+// What a count gives a player for their avatar. The arcade shows the card.
+const PRIZES = [
+  { at: 10, item: 'hand.balloon' },
+  { at: 30, item: 'head.party-hat' },
+];
+
 // A moment to see the balloon on the grass before the count comes up.
 const BREATH_MS = 900;
 
@@ -74,6 +80,9 @@ function finish() {
   const seconds = Math.round((performance.now() - began) / 1000);
   // Keeping a balloon up isn't won or lost: it is played, and the count is the score.
   run?.level(stageName(stage), 'failed');
+  // Awarded before the finish, as the arcade asks, and once the balloon is down, so the
+  // card never covers a game in play. An older jamma has no `award`.
+  for (const prize of PRIZES) if (count >= prize.at) run?.award?.(prize.item);
   run?.finish({ outcome: 'completed', score: count, stats: { bumps: count - from, stage, seconds } });
   run = undefined;
 
