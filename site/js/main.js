@@ -1,0 +1,160 @@
+import { readSave, saveAfter } from './progress.js';
+import { air, stageAt, stageName } from './stages.js';
+import { VERSION } from './version.js';
+import { Yard } from './yard.js';
+
+// The arcade's script. Outside the arcade it isn't there, and the game plays on without it:
+// no menu, nobody playing, nothing recorded.
+const { jamma } = await import('/jamma.js').catch(() => ({}));
+
+const main = document.querySelector('main');
+const find = (selector) => main.querySelector(selector);
+
+// A moment to see the balloon on the grass before the count comes up.
+const BREATH_MS = 900;
+
+// One game is one run: it starts when the balloon is let go and ends when one comes down.
+let run;
+let count;
+let from;
+let stage;
+let began;
+let saved = null;
+let breath;
+
+const yard = new Yard(find('.yard'), {
+  bumped() {
+    count += 1;
+    const reached = stageAt(count);
+    if (reached > stage) {
+      run?.level(stageName(stage), 'passed');
+      stage = reached;
+      run?.level(stageName(stage), 'started');
+      yard.breathe(air(stage));
+    }
+    showCount();
+  },
+  down() {
+    breath = setTimeout(finish, BREATH_MS);
+  },
+});
+
+function show(screen) {
+  main.dataset.screen = screen;
+  if (screen === 'play') yard.start();
+  else {
+    yard.stop();
+    clearTimeout(breath);
+  }
+}
+
+function play(startFrom) {
+  from = startFrom;
+  count = from;
+  stage = stageAt(count);
+  began = performance.now();
+  run = jamma?.start({ version: VERSION });
+  run?.level(stageName(stage), 'started');
+  yard.begin(air(stage));
+  showCount();
+  show('play');
+}
+
+function showCount() {
+  find('.count').textContent = count;
+  find('.stage').textContent = stage;
+  find('.best').textContent = Math.max(saved?.best ?? 0, count);
+}
+
+function finish() {
+  const seconds = Math.round((performance.now() - began) / 1000);
+  // Keeping a balloon up isn't won or lost: it is played, and the count is the score.
+  run?.level(stageName(stage), 'failed');
+  run?.finish({ outcome: 'completed', score: count, stats: { bumps: count - from, stage, seconds } });
+  run = undefined;
+
+  const best = saved?.best ?? 0;
+  const keep = saveAfter(count, saved);
+  // Only a game that got somewhere new is worth another save.
+  if (keep && (keep.from !== saved?.from || keep.best !== saved?.best)) {
+    jamma?.save(keep);
+    saved = keep;
+  }
+
+  find('.result').textContent = count === 1 ? '1 bump' : `${count} bumps`;
+  find('.tally').textContent =
+    count > best && best > 0 ? 'That is a new best!' : saved ? `Your best is ${saved.best}.` : '';
+  offerToPlay(find('.again'), find('.afresh'));
+  show('over');
+}
+
+// "Continue" carries on from the last stage reached. "Start new" begins at nothing.
+function offerToPlay(carryOn, startNew) {
+  carryOn.hidden = !saved;
+  if (saved) {
+    carryOn.textContent = `Continue from ${saved.from}`;
+    carryOn.onclick = () => play(saved.from);
+  }
+  startNew.onclick = () => play(0);
+}
+
+// The main menu: who is playing?
+async function whoIsPlaying() {
+  run = undefined;
+  show('menu');
+
+  const players = await jamma.players();
+  find('.players').replaceChildren(
+    ...players.map((player) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const drawn = jamma.avatar(player);
+      if (drawn) button.append(drawn);
+      button.append(player.nickname);
+      button.addEventListener('click', () => startOrContinue(player));
+      return button;
+    }),
+  );
+  // An arcade with no players yet can still be played. The lobby asks whose game it was.
+  find('.nobody').hidden = players.length > 0;
+  find('.just-play').hidden = players.length > 0;
+}
+
+// Then "start new", and "continue" when they have a save.
+async function startOrContinue(player) {
+  if (player) await jamma.pick(player.id);
+  yard.wear(await pictureOf(player));
+  saved = readSave(await jamma.load());
+
+  find('.who').textContent = player ? `Playing as ${player.nickname}` : '';
+  offerToPlay(find('.continue'), find('.new'));
+  show('start');
+}
+
+// The arcade draws the player. The yard only needs the picture as an image.
+async function pictureOf(player) {
+  const address = await jamma.avatarUrl(player);
+  if (!address) return undefined;
+  const picture = new Image();
+  picture.src = address;
+  try {
+    await picture.decode();
+    return picture;
+  } catch {
+    return undefined;
+  }
+}
+
+if (jamma) {
+  find('.just-play').addEventListener('click', () => startOrContinue(null));
+  find('.stop').hidden = false;
+  find('.stop').addEventListener('click', () => {
+    jamma.stop();
+    whoIsPlaying();
+  });
+  jamma.onIdle(whoIsPlaying);
+  whoIsPlaying();
+} else {
+  offerToPlay(find('.continue'), find('.new'));
+  show('start');
+}
