@@ -1,4 +1,31 @@
+/* Light or dark with the rest of the arcade, the way its contract says: light by default,
+   dark by the device's setting unless the shelf's switch says light, and dark when it says
+   dark. The yard itself stays a sunny day. */
 :root {
+  --bg: #eef1f8;
+  --tile: #ffffff;
+  --tile-hover: #dfe5f4;
+  --ink: #1d2136;
+  --soft: #58628a;
+  --warm: #c2410c;
+  --cool: #08755f;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look="light"]) {
+    --bg: #10131f;
+    --tile: #1a2035;
+    --tile-hover: #232b47;
+    --ink: #f2f4fb;
+    --soft: #9aa3c0;
+    --warm: #ff7a59;
+    --cool: #4fd1b5;
+    color-scheme: dark;
+  }
+}
+
+:root[data-look="dark"] {
   --bg: #10131f;
   --tile: #1a2035;
   --tile-hover: #232b47;
@@ -6,6 +33,7 @@
   --soft: #9aa3c0;
   --warm: #ff7a59;
   --cool: #4fd1b5;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -39,7 +67,7 @@ main[data-screen="menu"] > .menu,
 main[data-screen="start"] > .start,
 main[data-screen="play"] > .play,
 main[data-screen="over"] > .over { display: grid; }
-main[data-screen="menu"] > .stop { display: none; }
+main[data-screen="menu"] .stop { display: none; }
 main[data-screen="play"] > h1 { font-size: 1.25rem; color: var(--soft); }
 
 button, a.quiet {
@@ -87,3 +115,34 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--ink); outline-o
 }
 
 .result { font-size: 2rem; }
+
+.foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .75rem; }
+
+/* Settings open over the game, which holds still underneath. */
+.settings {
+  width: min(100% - 2rem, 24rem);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: var(--tile);
+  color: var(--ink);
+  text-align: center;
+}
+
+.settings[open] { display: grid; gap: 1rem; }
+.settings::backdrop { background: rgb(13 16 31 / 0.6); }
+.settings h3 { margin: 0; font-size: 1.1rem; color: var(--soft); }
+
+.pace { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.pace legend { padding: 0 0 .5rem; color: var(--soft); }
+.pace label { padding: .7rem .25rem; border-radius: 1rem; background: var(--tile-hover); cursor: pointer; }
+.pace input { position: absolute; opacity: 0; }
+.pace label:has(:checked) { background: var(--ink); color: var(--bg); }
+.pace label:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+.keys { margin: 0; display: grid; gap: .4rem; text-align: left; font-size: 1rem; }
+.keys div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .75rem; }
+.keys dt { color: var(--soft); }
+.keys dd { margin: 0; }
+
+.settings .done { background: var(--ink); color: var(--bg); }

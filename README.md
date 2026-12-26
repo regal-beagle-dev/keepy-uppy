@@ -9,6 +9,8 @@ Don't let the balloon touch the ground.
 - **It gets harder.** Every ten bumps is a new stage. The balloon sinks a little faster
   and the wind picks up. A second balloon joins at 30, and a third at 70.
 - **No bump is dead straight**, so standing still under the balloon is never enough.
+- **Settings**, on every screen: balloons that sink slow, normal or fast, kept on that
+  computer; how to play; and the way back to the arcade.
 
 ## In the arcade
 
@@ -23,11 +25,17 @@ tells every game to:
 - **One game is one run.** It starts when the balloon is let go and ends when one comes
   down. It reports each stage as it is reached, and finishes `completed`, with the count as
   the score: keeping a balloon up is played, not won or lost.
+- **A count of 10 awards a balloon to hold, and 30 a party hat**, with `run.award`, once
+  the balloon is down and before the run finishes. The arcade shows the card, and the
+  dressing room says where they are won, from `arcade.json`.
 - **It saves the last stage reached and the best count**, once a game gets to ten. So
   "Continue from 20" picks up there, on that computer or another. A worse game never takes
   a place or a best away.
 - **Stop** ends the session and goes back to "Who is playing?". So does half an hour with
   no key press, click or tap.
+- **It is light or dark with the rest of the arcade.** `jamma` puts the choice made on the
+  lobby's shelf on the page, and the style sheet follows it, or the device when nobody has
+  chosen. The yard itself stays a sunny day.
 
 Anywhere else there is no `/jamma.js`. The game then skips the menu and plays as before,
 with a stand-in doing the bumping, nobody playing and nothing recorded.
@@ -43,6 +51,7 @@ reuses one and a new release reaches everyone the next time they open the game.
 | `site/js/stages.js`   | The stages: how the air changes, and where a game carries on from    |
 | `site/js/yard.js`     | What moves: the balloons, the player, the wind, and the drawing      |
 | `site/js/progress.js` | Reading a save back, and what to save after a game                   |
+| `site/js/settings.js` | How fast the balloons sink, as chosen on this computer               |
 | `site/js/main.js`     | The screens, and everything said to the arcade                       |
 
 ## Run it
@@ -58,5 +67,5 @@ Set the version in `site/js/version.js`, merge, then push the same tag. GitHub A
 checks the two match and publishes `ghcr.io/regal-beagle-dev/keepy-uppy:<tag>`.
 
 ```sh
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
