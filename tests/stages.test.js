@@ -29,6 +29,12 @@ test('the air gets heavier and windier with each stage, up to a point', () => {
   assert.deepEqual(air(13), air(40));
 });
 
+test('a player can have the balloons sink slower or faster', () => {
+  assert.ok(air(1, 0.7).gravity < air(1).gravity);
+  assert.ok(air(1, 1.3).gravity > air(1).gravity);
+  assert.equal(air(1, 0.7).wind, air(1).wind);
+});
+
 test('a second balloon joins at the fourth stage, and a third at the eighth', () => {
   assert.deepEqual(
     [1, 3, 4, 7, 8, 20].map((stage) => air(stage).balloons),

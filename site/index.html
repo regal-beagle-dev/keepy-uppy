@@ -45,7 +45,28 @@
       <button type="button" class="afresh">Start new</button>
     </section>
 
-    <button type="button" class="stop quiet" hidden>Stop</button>
+    <div class="foot">
+      <button type="button" class="gear quiet">Settings</button>
+      <button type="button" class="stop quiet" hidden>Stop</button>
+    </div>
   </main>
+
+  <dialog class="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+
+    <fieldset class="pace">
+      <legend>Balloons sink</legend>
+    </fieldset>
+
+    <h3>How to play</h3>
+    <dl class="keys">
+      <div><dt>← → or A D</dt><dd>Run</dd></div>
+      <div><dt>↑, W or Space</dt><dd>Hop</dd></div>
+      <div><dt>Tap the balloon</dt><dd>Run under it and hop</dd></div>
+    </dl>
+
+    <a class="quiet" href="/">Back to the arcade</a>
+    <button type="button" class="done">Done</button>
+  </dialog>
 </body>
 </html>

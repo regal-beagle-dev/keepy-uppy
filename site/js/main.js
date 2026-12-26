@@ -1,4 +1,5 @@
 import { readSave, saveAfter } from './progress.js';
+import { keepPace, PACES, pace, timesAsHeavy } from './settings.js';
 import { air, stageAt, stageName } from './stages.js';
 import { VERSION } from './version.js';
 import { Yard } from './yard.js';
@@ -30,7 +31,7 @@ const yard = new Yard(find('.yard'), {
       run?.level(stageName(stage), 'passed');
       stage = reached;
       run?.level(stageName(stage), 'started');
-      yard.breathe(air(stage));
+      yard.breathe(airNow());
     }
     showCount();
   },
@@ -38,6 +39,9 @@ const yard = new Yard(find('.yard'), {
     breath = setTimeout(finish, BREATH_MS);
   },
 });
+
+// The air at this stage, as heavy as this computer has it set.
+const airNow = () => air(stage, timesAsHeavy(pace()));
 
 function show(screen) {
   main.dataset.screen = screen;
@@ -55,7 +59,7 @@ function play(startFrom) {
   began = performance.now();
   run = jamma?.start({ version: VERSION });
   run?.level(stageName(stage), 'started');
-  yard.begin(air(stage));
+  yard.begin(airNow());
   showCount();
   show('play');
 }
@@ -144,6 +148,34 @@ async function pictureOf(player) {
     return undefined;
   }
 }
+
+// Settings: how fast the balloons sink, how to play, and the way back to the arcade. The
+// game holds still while they are open.
+const settings = document.querySelector('.settings');
+settings.querySelector('.pace').append(
+  ...PACES.map(({ pace: each, name }) => {
+    const choice = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'pace';
+    radio.value = each;
+    radio.checked = each === pace();
+    radio.addEventListener('change', () => keepPace(each));
+    choice.append(radio, name);
+    return choice;
+  }),
+);
+find('.gear').addEventListener('click', () => {
+  yard.stop();
+  settings.showModal();
+});
+settings.querySelector('.done').addEventListener('click', () => settings.close());
+settings.addEventListener('close', () => {
+  if (main.dataset.screen !== 'play') return;
+  // A pace changed mid-game is felt at once.
+  yard.breathe(airNow());
+  yard.start();
+});
 
 if (jamma) {
   find('.just-play').addEventListener('click', () => startOrContinue(null));
