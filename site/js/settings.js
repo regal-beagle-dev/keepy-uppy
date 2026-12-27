@@ -3,10 +3,12 @@
 // It is kept in the browser, not in the arcade: it belongs to the computer a kid is
 // sitting at, and the youngest and the oldest may share one.
 
+// Far enough apart to be seen at a glance: a balloon sinks about half as fast on slow, and
+// more than half again as fast on fast.
 export const PACES = [
-  { pace: 'slow', name: 'Slow', times: 0.7 },
+  { pace: 'slow', name: 'Slow', times: 0.55 },
   { pace: 'normal', name: 'Normal', times: 1 },
-  { pace: 'fast', name: 'Fast', times: 1.3 },
+  { pace: 'fast', name: 'Fast', times: 1.6 },
 ];
 
 const KEPT_AS = 'keepy-uppy:pace';

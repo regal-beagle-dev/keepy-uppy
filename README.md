@@ -10,7 +10,8 @@ Don't let the balloon touch the ground.
   and the wind picks up. A second balloon joins at 30, and a third at 70.
 - **No bump is dead straight**, so standing still under the balloon is never enough.
 - **Settings**, on every screen: balloons that sink slow, normal or fast, kept on that
-  computer; how to play; and the way back to the arcade.
+  computer; how to play; and the way back to the arcade. Slow sinks about half as fast as
+  normal and fast more than half again as fast, and a change is felt at once.
 
 ## In the arcade
 
@@ -67,5 +68,5 @@ Set the version in `site/js/version.js`, merge, then push the same tag. GitHub A
 checks the two match and publishes `ghcr.io/regal-beagle-dev/keepy-uppy:<tag>`.
 
 ```sh
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.1.1 && git push origin v1.1.1
 ```
