@@ -1,6 +1,6 @@
 import { readSave, saveAfter } from './progress.js';
 import { keepPace, PACES, pace, timesAsHeavy } from './settings.js';
-import { air, stageAt, stageName } from './stages.js';
+import { air, news, stageAt, stageName } from './stages.js';
 import { VERSION } from './version.js';
 import { Yard } from './yard.js';
 
@@ -37,7 +37,10 @@ const yard = new Yard(find('.yard'), {
       run?.level(stageName(stage), 'passed');
       stage = reached;
       run?.level(stageName(stage), 'started');
-      yard.breathe(airNow());
+      yard.breathe(airNow(), stage);
+      yard.announce(`Stage ${stage}`, news(stage));
+      // The same, for anything that can't see the yard.
+      find('.news').textContent = `Stage ${stage}. ${news(stage)}`;
     }
     showCount();
   },
@@ -65,7 +68,8 @@ function play(startFrom) {
   began = performance.now();
   run = jamma?.start({ version: VERSION });
   run?.level(stageName(stage), 'started');
-  yard.begin(airNow());
+  yard.begin(airNow(), stage);
+  find('.news').textContent = '';
   showCount();
   show('play');
 }

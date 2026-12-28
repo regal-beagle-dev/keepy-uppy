@@ -103,3 +103,24 @@ test('a wound-up head hits it harder still', () => {
 
   assert.ok(wound.vy < tapped.vy - 150, `${wound.vy} against ${tapped.vy}`);
 });
+
+test('a smaller balloon has to be nearer to be bumped, and lands later', () => {
+  const big = new Balloon(240, 440 - 60);
+  const small = new Balloon(240, 440 - 60, 'red', 22);
+
+  assert.equal(big.bumpedBy(head), true);
+  assert.equal(small.bumpedBy(head), false);
+  assert.equal(new Balloon(240, GROUND - RADIUS).down, true);
+  assert.equal(new Balloon(240, GROUND - RADIUS, 'red', 22).down, false);
+  assert.equal(new Balloon(240, GROUND - 22, 'red', 22).down, true);
+});
+
+test('a smaller balloon still stays in the picture', () => {
+  const balloon = new Balloon(30, 30, 'red', 22);
+  balloon.vx = -600;
+  balloon.vy = -600;
+  after(balloon, 0.5);
+
+  assert.ok(balloon.x >= 22 && balloon.x <= WIDTH - 22);
+  assert.ok(balloon.y >= 22);
+});

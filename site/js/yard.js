@@ -1,11 +1,12 @@
 // The yard: the part of the game that moves. Balloons drift down, the player runs and
 // hops along the grass, and a balloon that touches their head is bumped back up.
 //
-// It knows nothing about counts or stages. It is told what the air is like, and it says
-// when a balloon was bumped and when one came down.
+// It knows nothing about counts. It is told what the air is like and which stage it is,
+// and it says when a balloon was bumped and when one came down.
 
-import { Balloon, GROUND, RADIUS, WIDTH } from './balloon.js';
+import { Balloon, GROUND, WIDTH } from './balloon.js';
 import { Legs } from './legs.js';
+import { colorOf } from './stages.js';
 
 const HEIGHT = 640;
 
@@ -22,9 +23,12 @@ const WOBBLE = 90;
 // A gust builds and dies away over a few seconds, then another comes from somewhere else.
 const GUST_SECONDS = 2.6;
 
+// How long a new stage's banner stays up, and how long it takes to fade at the end.
+const BANNER_SECONDS = 2.4;
+const BANNER_FADE = 0.5;
+
 const LINE = '#1d2136';
 const GOLD = '#fcbf49';
-const COLORS = ['#d62828', '#3a86ff', GOLD];
 
 const clouds = [
   { x: 90, y: 110, size: 1 },
@@ -47,6 +51,8 @@ export class Yard {
     this.picture = undefined;
     this.running = false;
     this.air = { gravity: 0, wind: 0, balloons: 1 };
+    this.stage = 1;
+    this.banner = undefined;
     this.gust = 0;
     this.gustWanted = 0;
     this.gustLeft = 0;
@@ -59,26 +65,39 @@ export class Yard {
     this.picture = picture;
   }
 
-  /** A new game: one balloon let go high above the player, in this air. */
-  begin(air) {
+  /** A new game: one balloon let go high above the player, in this stage's air. */
+  begin(air, stage) {
     this.balloons = [];
     this.x = WIDTH / 2;
     this.legs = new Legs();
     this.gust = 0;
     this.gustLeft = 0;
     this.popped = undefined;
-    this.breathe(air);
+    this.banner = undefined;
+    this.breathe(air, stage);
   }
 
-  /** The air changes, and another balloon comes down if this air has more of them. */
-  breathe(air) {
+  /**
+   * The air changes, or the stage does. Every balloon takes the stage's size and color,
+   * and another comes down if this air has more of them.
+   */
+  breathe(air, stage = this.stage) {
     this.air = air;
+    this.stage = stage;
     while (this.balloons.length < air.balloons) {
       const first = this.balloons.length === 0;
-      const x = first ? WIDTH / 2 : RADIUS + Math.random() * (WIDTH - 2 * RADIUS);
-      const color = COLORS[this.balloons.length % COLORS.length];
-      this.balloons.push(new Balloon(x, first ? 130 : RADIUS + 4, color));
+      const x = first ? WIDTH / 2 : air.radius + Math.random() * (WIDTH - 2 * air.radius);
+      this.balloons.push(new Balloon(x, first ? 130 : air.radius + 4));
     }
+    this.balloons.forEach((balloon, which) => {
+      balloon.radius = air.radius;
+      balloon.color = colorOf(stage, which);
+    });
+  }
+
+  /** Says something over the yard for a moment, such as which stage this is now. */
+  announce(title, words) {
+    this.banner = { title, words, left: BANNER_SECONDS };
   }
 
   start() {
@@ -105,6 +124,10 @@ export class Yard {
       this.move(seconds);
       this.blow(seconds);
       this.float(seconds);
+    }
+    if (this.banner) {
+      this.banner.left -= seconds;
+      if (this.banner.left <= 0) this.banner = undefined;
     }
     this.draw();
     requestAnimationFrame((next) => this.frame(next));
@@ -182,6 +205,8 @@ export class Yard {
     pen.lineTo(0, HEIGHT);
     pen.fill();
 
+    // The banner goes behind everything that moves, so it never hides a balloon.
+    this.drawBanner();
     this.drawPlayer();
     this.drawCharge();
     for (const balloon of this.balloons) this.drawBalloon(balloon);
@@ -242,6 +267,30 @@ export class Yard {
     pen.stroke();
   }
 
+  drawBanner() {
+    if (!this.banner) return;
+    const { pen } = this;
+    const { title, words, left } = this.banner;
+    pen.globalAlpha = Math.min(1, left / BANNER_FADE);
+    pen.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    pen.strokeStyle = LINE;
+    pen.lineWidth = 4;
+    pen.beginPath();
+    pen.roundRect(WIDTH / 2 - 190, 150, 380, words ? 104 : 72, 22);
+    pen.fill();
+    pen.stroke();
+    pen.fillStyle = LINE;
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.font = '800 40px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+    pen.fillText(title, WIDTH / 2, 188);
+    if (words) {
+      pen.font = '700 22px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+      pen.fillText(words, WIDTH / 2, 228);
+    }
+    pen.globalAlpha = 1;
+  }
+
   drawBalloon(balloon) {
     const { pen } = this;
     if (balloon === this.popped) {
@@ -258,31 +307,33 @@ export class Yard {
       }
       return;
     }
+    const { radius } = balloon;
     pen.strokeStyle = 'rgba(29, 33, 54, 0.55)';
     pen.lineWidth = 2;
     pen.beginPath();
-    pen.moveTo(balloon.x, balloon.y + RADIUS + 8);
-    pen.quadraticCurveTo(balloon.x - 10 - balloon.vx * 0.05, balloon.y + RADIUS + 30, balloon.x - balloon.vx * 0.08, balloon.y + RADIUS + 52);
+    pen.moveTo(balloon.x, balloon.y + radius + 8);
+    pen.quadraticCurveTo(balloon.x - 10 - balloon.vx * 0.05, balloon.y + radius + 30, balloon.x - balloon.vx * 0.08, balloon.y + radius + 52);
     pen.stroke();
 
     pen.fillStyle = balloon.color;
     pen.strokeStyle = LINE;
     pen.lineWidth = 4;
     pen.beginPath();
-    pen.ellipse(balloon.x, balloon.y, RADIUS * 0.88, RADIUS, 0, 0, Math.PI * 2);
+    pen.ellipse(balloon.x, balloon.y, radius * 0.88, radius, 0, 0, Math.PI * 2);
     pen.fill();
     pen.stroke();
     pen.beginPath();
-    pen.moveTo(balloon.x - 6, balloon.y + RADIUS);
-    pen.lineTo(balloon.x + 6, balloon.y + RADIUS);
-    pen.lineTo(balloon.x, balloon.y + RADIUS + 9);
+    pen.moveTo(balloon.x - 6, balloon.y + radius);
+    pen.lineTo(balloon.x + 6, balloon.y + radius);
+    pen.lineTo(balloon.x, balloon.y + radius + 9);
     pen.closePath();
     pen.fill();
     pen.stroke();
 
+    // The shine keeps its place on a smaller balloon.
     pen.fillStyle = 'rgba(255, 255, 255, 0.45)';
     pen.beginPath();
-    pen.ellipse(balloon.x - 11, balloon.y - 13, 7, 11, -0.4, 0, Math.PI * 2);
+    pen.ellipse(balloon.x - radius * 0.32, balloon.y - radius * 0.38, radius * 0.2, radius * 0.32, -0.4, 0, Math.PI * 2);
     pen.fill();
   }
 
