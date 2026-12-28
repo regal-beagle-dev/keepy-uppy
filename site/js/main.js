@@ -1,6 +1,6 @@
 import { readSave, saveAfter } from './progress.js';
-import { keepPace, PACES, pace, timesAsHeavy } from './settings.js';
-import { air, stageAt, stageName } from './stages.js';
+import { bumpsAStage, isSet, keepPace, PACES, pace, paceFor, timesAsHeavy } from './settings.js';
+import { air, news, stageAt, stageName } from './stages.js';
 import { VERSION } from './version.js';
 import { Yard } from './yard.js';
 
@@ -28,16 +28,34 @@ let stage;
 let began;
 let saved = null;
 let breath;
+// How many bumps make a stage in the game being played. It is settled when a game starts,
+// so a stage never changes size under a player.
+let bumps;
+
+// What a grown-up has set for this game in the arcade: a pace for everyone, and how many
+// bumps make a stage. It is asked for again as each game starts, and never waited for: a
+// game begins with what is known.
+let grownUps = {};
+function askTheGrownUps() {
+  jamma?.settings?.().then((set) => {
+    grownUps = set ?? {};
+    // A pace that has just arrived is felt at once, like one picked in Settings.
+    if (main.dataset.screen === 'play') yard.breathe(airNow());
+  });
+}
 
 const yard = new Yard(find('.yard'), {
   bumped() {
     count += 1;
-    const reached = stageAt(count);
+    const reached = stageAt(count, bumps);
     if (reached > stage) {
       run?.level(stageName(stage), 'passed');
       stage = reached;
       run?.level(stageName(stage), 'started');
-      yard.breathe(airNow());
+      yard.breathe(airNow(), stage);
+      yard.announce(`Stage ${stage}`, news(stage));
+      // The same, for anything that can't see the yard.
+      find('.news').textContent = `Stage ${stage}. ${news(stage)}`;
     }
     showCount();
   },
@@ -46,8 +64,9 @@ const yard = new Yard(find('.yard'), {
   },
 });
 
-// The air at this stage, as heavy as this computer has it set.
-const airNow = () => air(stage, timesAsHeavy(pace()));
+// The air at this stage, as heavy as a grown-up set it for everyone, or else as this
+// computer has it set.
+const airNow = () => air(stage, timesAsHeavy(paceFor(grownUps)));
 
 function show(screen) {
   main.dataset.screen = screen;
@@ -61,11 +80,14 @@ function show(screen) {
 function play(startFrom) {
   from = startFrom;
   count = from;
-  stage = stageAt(count);
+  bumps = bumpsAStage(grownUps);
+  askTheGrownUps();
+  stage = stageAt(count, bumps);
   began = performance.now();
   run = jamma?.start({ version: VERSION });
   run?.level(stageName(stage), 'started');
-  yard.begin(airNow());
+  yard.begin(airNow(), stage);
+  find('.news').textContent = '';
   showCount();
   show('play');
 }
@@ -87,7 +109,7 @@ function finish() {
   run = undefined;
 
   const best = saved?.best ?? 0;
-  const keep = saveAfter(count, saved);
+  const keep = saveAfter(count, saved, bumps);
   // Only a game that got somewhere new is worth another save.
   if (keep && (keep.from !== saved?.from || keep.best !== saved?.best)) {
     jamma?.save(keep);
@@ -176,6 +198,8 @@ settings.querySelector('.pace').append(
 );
 find('.gear').addEventListener('click', () => {
   yard.stop();
+  // A kid who picks Slow and sees no change should know why.
+  settings.querySelector('.set-for-all').hidden = !isSet(grownUps);
   settings.showModal();
 });
 settings.querySelector('.done').addEventListener('click', () => settings.close());
@@ -187,6 +211,8 @@ settings.addEventListener('close', () => {
 });
 
 if (jamma) {
+  askTheGrownUps();
+  settings.querySelector('.grown-ups').hidden = false;
   find('.just-play').addEventListener('click', () => startOrContinue(null));
   find('.stop').hidden = false;
   find('.stop').addEventListener('click', () => {

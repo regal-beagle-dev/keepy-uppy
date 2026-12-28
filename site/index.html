@@ -35,7 +35,8 @@
         <div><dt>Best</dt><dd class="best"></dd></div>
       </dl>
       <canvas class="yard" aria-label="A balloon drifts down. Get under it to bump it back up."></canvas>
-      <p class="how">Run with the arrow keys and hop with the up arrow, or tap the balloon.</p>
+      <p class="news" role="status" aria-live="polite"></p>
+      <p class="how">Run with the arrow keys and hop with the up arrow, or tap the balloon. Hold it down first to hop higher and bump harder.</p>
     </section>
 
     <section class="over">
@@ -58,14 +59,17 @@
     <fieldset class="pace">
       <legend>Balloons sink</legend>
     </fieldset>
+    <p class="set-for-all" hidden>A grown-up chose how fast the balloons sink.</p>
 
     <h3>How to play</h3>
     <dl class="keys">
       <div><dt>← → or A D</dt><dd>Run</dd></div>
       <div><dt>↑, W or Space</dt><dd>Hop</dd></div>
+      <div><dt>Hold, then let go</dt><dd>A higher hop and a harder bump</dd></div>
       <div><dt>Tap the balloon</dt><dd>Run under it and hop</dd></div>
     </dl>
 
+    <a class="grown-ups" href="/grown-ups#keepy-uppy" hidden>For grown-ups</a>
     <button type="button" class="done">Done</button>
   </dialog>
 </body>

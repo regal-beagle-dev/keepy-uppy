@@ -1,2 +1,3 @@
-// The release this is. The tag that publishes the image has to match: CI checks.
-export const VERSION = 'v1.1.1';
+// The release this is. Merging to main with a version here that has no tag yet publishes
+// its image and tags it: see .github/workflows/image.yml.
+export const VERSION = 'v1.2.0';
