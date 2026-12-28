@@ -42,6 +42,16 @@ test('a second balloon joins at the fourth stage, and a third at the eighth', ()
   );
 });
 
+test('a grown-up can make a stage fewer bumps, or more', () => {
+  assert.equal(stageAt(4, 5), 1);
+  assert.equal(stageAt(5, 5), 2);
+  assert.equal(stageAt(19, 20), 1);
+  assert.equal(stageAt(40, 20), 3);
+  assert.equal(startOf(3, 5), 10);
+  assert.equal(checkpoint(13, 5), 10);
+  assert.equal(checkpoint(13, 20), 0);
+});
+
 test('the first stage is as it always was: the same air and the same balloon', () => {
   assert.deepEqual(air(1), { gravity: 230, wind: 10, balloons: 1, radius: 34 });
   assert.equal(colorOf(1), '#d62828');

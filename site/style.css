@@ -149,3 +149,5 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--ink); outline-o
 .keys dd { margin: 0; }
 
 .settings .done { background: var(--ink); color: var(--bg); }
+.settings .set-for-all { color: var(--soft); font-size: 1rem; }
+.settings .grown-ups { color: var(--soft); font-size: 1rem; text-underline-offset: .2em; }

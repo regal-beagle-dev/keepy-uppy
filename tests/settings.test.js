@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Balloon } from '../site/js/balloon.js';
-import { keepPace, pace, PACES, timesAsHeavy } from '../site/js/settings.js';
-import { air } from '../site/js/stages.js';
+import { readFileSync } from 'node:fs';
+import {
+  bumpsAStage,
+  isSet,
+  keepPace,
+  pace,
+  paceFor,
+  PACES,
+  timesAsHeavy,
+  UP_TO_THE_PLAYER,
+} from '../site/js/settings.js';
+import { air, BUMPS_A_STAGE, LEAST_BUMPS, MOST_BUMPS } from '../site/js/stages.js';
 
 const shelf = () => {
   const held = new Map();
@@ -59,4 +69,61 @@ test('the paces are far enough apart to see: how far a balloon sinks in two seco
 
   assert.ok(sunk('slow') < sunk('normal') * 0.6);
   assert.ok(sunk('fast') > sunk('normal') * 1.5);
+});
+
+test('until a grown-up chooses, the game is played at the player’s own pace', () => {
+  const kept = shelf();
+  keepPace('slow', kept);
+
+  for (const grownUps of [{}, undefined, { speed: UP_TO_THE_PLAYER }]) {
+    assert.equal(isSet(grownUps), false);
+    assert.equal(paceFor(grownUps, kept), 'slow');
+  }
+});
+
+test('a pace a grown-up chose is the pace, whatever the player set', () => {
+  const kept = shelf();
+  keepPace('slow', kept);
+
+  assert.equal(isSet({ speed: 'fast' }), true);
+  assert.equal(paceFor({ speed: 'fast' }, kept), 'fast');
+});
+
+test('something that isn’t a pace is not a grown-up’s choice', () => {
+  const kept = shelf();
+
+  for (const not of ['warp', '', 7, null]) {
+    assert.equal(isSet({ speed: not }), false);
+    assert.equal(paceFor({ speed: not }, kept), 'normal');
+  }
+});
+
+test('a stage is ten bumps until a grown-up sets another number', () => {
+  assert.equal(bumpsAStage({}), 10);
+  assert.equal(bumpsAStage(undefined), 10);
+  assert.equal(bumpsAStage({ 'bumps-a-stage': 5 }), 5);
+  assert.equal(bumpsAStage({ 'bumps-a-stage': 20 }), 20);
+});
+
+test('a number of bumps a stage can’t be is not believed', () => {
+  for (const not of [4, 21, 7.5, '12', null, true]) {
+    assert.equal(bumpsAStage({ 'bumps-a-stage': not }), 10);
+  }
+});
+
+test('arcade.json offers a grown-up what the game reads, with the same limits', () => {
+  const said = JSON.parse(readFileSync(new URL('../site/arcade.json', import.meta.url), 'utf8'));
+  const [speed, bumps] = said.settings;
+
+  assert.deepEqual(
+    said.settings.map((each) => each.key),
+    ['speed', 'bumps-a-stage'],
+  );
+  assert.deepEqual(speed.choices, [UP_TO_THE_PLAYER, ...PACES.map((each) => each.pace)]);
+  assert.equal(speed.default, UP_TO_THE_PLAYER);
+  assert.deepEqual(
+    [bumps.min, bumps.max, bumps.default],
+    [LEAST_BUMPS, MOST_BUMPS, BUMPS_A_STAGE],
+  );
+  for (const setting of said.settings) assert.ok(setting.name.trim());
 });

@@ -4,5 +4,14 @@
   "awards": [
     { "item": "hand.balloon", "for": "Reach 10 bumps" },
     { "item": "head.party-hat", "for": "Reach 30 bumps" }
+  ],
+  "settings": [
+    {
+      "key": "speed",
+      "name": "How fast the balloons sink",
+      "choices": ["player's choice", "slow", "normal", "fast"],
+      "default": "player's choice"
+    },
+    { "key": "bumps-a-stage", "name": "Bumps in a stage", "min": 5, "max": 20, "default": 10 }
   ]
 }
