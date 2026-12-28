@@ -103,15 +103,22 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--ink); outline-o
 .hud dt { color: var(--soft); font-size: .9rem; }
 .hud dd { margin: 0; font-size: 1.4rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
-/* The yard keeps its shape, and is never taller than leaves room for the count above it,
-   so nothing has to be scrolled to while a balloon is up. */
+/* The yard keeps its shape, and is as big as the window allows with everything else still
+   on screen: the count above it, and Settings, Stop and the way back below. On a short
+   screen the line that says how to play makes room, since Settings says it too. */
+.how { display: none; }
 .yard {
-  width: min(100%, (100dvh - 15rem) * 0.75);
+  width: min(100%, (100dvh - 19.5rem) * 0.75);
   min-width: min(100%, 15rem);
   aspect-ratio: 3 / 4;
   justify-self: center;
   border-radius: 1.4rem;
   touch-action: none;
+}
+
+@media (min-height: 56rem) {
+  .how { display: block; }
+  .yard { width: min(100%, (100dvh - 26rem) * 0.75); }
 }
 
 /* What the banner in the yard says, for anything that can't see the yard. */
