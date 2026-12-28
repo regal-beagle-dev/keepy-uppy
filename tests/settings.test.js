@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Balloon } from '../site/js/balloon.js';
 import { keepPace, pace, PACES, timesAsHeavy } from '../site/js/settings.js';
+import { air } from '../site/js/stages.js';
 
 const shelf = () => {
   const held = new Map();
@@ -46,4 +48,15 @@ test('slow is lighter air than normal, and fast is heavier', () => {
   assert.ok(timesAsHeavy('fast') > 1);
   assert.equal(timesAsHeavy('warp'), 1);
   assert.deepEqual(PACES.map((each) => each.pace), ['slow', 'normal', 'fast']);
+});
+
+test('the paces are far enough apart to see: how far a balloon sinks in two seconds', () => {
+  const sunk = (chosen) => {
+    const balloon = new Balloon(240, 100, 'red');
+    for (let step = 0; step < 120; step += 1) balloon.drift(1 / 60, air(1, timesAsHeavy(chosen)));
+    return balloon.y - 100;
+  };
+
+  assert.ok(sunk('slow') < sunk('normal') * 0.6);
+  assert.ok(sunk('fast') > sunk('normal') * 1.5);
 });
