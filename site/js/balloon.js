@@ -56,15 +56,16 @@ export class Balloon {
   /**
    * Whether a head at this place, this big, moving this fast, is touching it. If so it is
    * sent up, and sideways by how far off the middle it was hit and how the head was moving.
-   * `wobble` is a little extra sideways, so that standing still is never enough.
+   * `power` is how many times as hard a wound-up hop hits. `wobble` is a little extra
+   * sideways, so that standing still is never enough.
    */
-  bumpedBy({ x, y, radius, vx = 0, vy = 0 }, wobble = 0) {
+  bumpedBy({ x, y, radius, vx = 0, vy = 0, power = 1 }, wobble = 0) {
     if (this.untouchable > 0) return false;
     const apart = Math.hypot(this.x - x, this.y - y);
     if (apart > RADIUS + radius) return false;
 
     // A head on its way up hits harder.
-    this.vy = -BUMP + Math.min(vy, 0) * 0.5;
+    this.vy = -BUMP * power + Math.min(vy, 0) * 0.5;
     this.vx = (this.x - x) * GLANCE + vx * 0.35 + wobble;
     this.untouchable = 0.3;
     return true;

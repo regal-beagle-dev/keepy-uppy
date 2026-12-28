@@ -94,3 +94,12 @@ test('a gust pushes it sideways', () => {
 
   assert.ok(balloon.x > 240);
 });
+
+test('a wound-up head hits it harder still', () => {
+  const tapped = new Balloon(240, 400);
+  const wound = new Balloon(240, 400);
+  tapped.bumpedBy({ ...head, vy: -300 });
+  wound.bumpedBy({ ...head, vy: -300, power: 1.5 });
+
+  assert.ok(wound.vy < tapped.vy - 150, `${wound.vy} against ${tapped.vy}`);
+});

@@ -5,14 +5,13 @@
 // when a balloon was bumped and when one came down.
 
 import { Balloon, GROUND, RADIUS, WIDTH } from './balloon.js';
+import { Legs } from './legs.js';
 
 const HEIGHT = 640;
 
 const PLAYER_HEIGHT = 156;
 const PLAYER_WIDTH = PLAYER_HEIGHT * 0.75;
 const RUN_SPEED = 390;
-const HOP = 470;
-const PLAYER_GRAVITY = 1500;
 // Where the player's head is, measured down from the top of their picture, and how big.
 const HEAD_DOWN = 48;
 const HEAD_RADIUS = 33;
@@ -24,7 +23,8 @@ const WOBBLE = 90;
 const GUST_SECONDS = 2.6;
 
 const LINE = '#1d2136';
-const COLORS = ['#d62828', '#3a86ff', '#fcbf49'];
+const GOLD = '#fcbf49';
+const COLORS = ['#d62828', '#3a86ff', GOLD];
 
 const clouds = [
   { x: 90, y: 110, size: 1 },
@@ -40,8 +40,7 @@ export class Yard {
     this.down = down;
     this.balloons = [];
     this.x = WIDTH / 2;
-    this.lift = 0;
-    this.rising = 0;
+    this.legs = new Legs();
     this.heading = 0;
     this.keys = new Set();
     this.target = undefined;
@@ -64,8 +63,7 @@ export class Yard {
   begin(air) {
     this.balloons = [];
     this.x = WIDTH / 2;
-    this.lift = 0;
-    this.rising = 0;
+    this.legs = new Legs();
     this.gust = 0;
     this.gustLeft = 0;
     this.popped = undefined;
@@ -94,6 +92,7 @@ export class Yard {
   stop() {
     this.running = false;
     this.keys.clear();
+    this.legs.relax();
     this.target = undefined;
   }
 
@@ -124,19 +123,7 @@ export class Yard {
     this.heading = heading;
     const reach = PLAYER_WIDTH / 2;
     this.x = Math.min(WIDTH - reach, Math.max(reach, this.x + heading * RUN_SPEED * seconds));
-
-    if (this.lift > 0 || this.rising > 0) {
-      this.lift += this.rising * seconds;
-      this.rising -= PLAYER_GRAVITY * seconds;
-      if (this.lift <= 0) {
-        this.lift = 0;
-        this.rising = 0;
-      }
-    }
-  }
-
-  hop() {
-    if (this.lift === 0) this.rising = HOP;
+    this.legs.step(seconds);
   }
 
   blow(seconds) {
@@ -151,10 +138,11 @@ export class Yard {
   float(seconds) {
     const head = {
       x: this.x,
-      y: GROUND - this.lift - PLAYER_HEIGHT + HEAD_DOWN,
+      y: GROUND - this.legs.lift - PLAYER_HEIGHT + HEAD_DOWN,
       radius: HEAD_RADIUS,
       vx: this.heading * RUN_SPEED,
-      vy: -this.rising,
+      vy: -this.legs.rising,
+      power: this.legs.power,
     };
     for (const balloon of this.balloons) {
       balloon.drift(seconds, { gravity: this.air.gravity, gust: this.gust });
@@ -195,21 +183,26 @@ export class Yard {
     pen.fill();
 
     this.drawPlayer();
+    this.drawCharge();
     for (const balloon of this.balloons) this.drawBalloon(balloon);
   }
 
   drawPlayer() {
     const { pen } = this;
-    const left = this.x - PLAYER_WIDTH / 2;
-    const top = GROUND - this.lift - PLAYER_HEIGHT;
+    const { lift, charge } = this.legs;
+    // Knees bent, they are a little shorter and a little wider, feet still on the grass.
+    const height = PLAYER_HEIGHT * (1 - 0.1 * charge);
+    const width = PLAYER_WIDTH * (1 + 0.06 * charge);
+    const left = this.x - width / 2;
+    const top = GROUND - lift - height;
     // A shadow that shrinks as they leave the ground.
     pen.fillStyle = 'rgba(29, 33, 54, 0.22)';
     pen.beginPath();
-    pen.ellipse(this.x, GROUND - 2, 40 - this.lift * 0.12, 8, 0, 0, Math.PI * 2);
+    pen.ellipse(this.x, GROUND - 2, Math.max(40 - lift * 0.12, 12), 8, 0, 0, Math.PI * 2);
     pen.fill();
 
     if (this.picture) {
-      pen.drawImage(this.picture, left, top, PLAYER_WIDTH, PLAYER_HEIGHT);
+      pen.drawImage(this.picture, left, top, width, height);
       return;
     }
     // Outside the arcade there is nobody to draw, so a round stand-in does the bumping.
@@ -217,12 +210,35 @@ export class Yard {
     pen.strokeStyle = LINE;
     pen.lineWidth = 4;
     pen.beginPath();
-    pen.roundRect(this.x - 30, top + 76, 60, 78, 22);
+    pen.roundRect(this.x - 30, top + 76, 60, height - 78, 22);
     pen.fill();
     pen.stroke();
     pen.beginPath();
     pen.arc(this.x, top + HEAD_DOWN, HEAD_RADIUS, 0, Math.PI * 2);
     pen.fill();
+    pen.stroke();
+  }
+
+  // How wound up the hop is, as a bar on the grass under the player. A tap never shows it.
+  drawCharge() {
+    const { charge } = this.legs;
+    if (charge === 0) return;
+    const { pen } = this;
+    const [width, height] = [72, 12];
+    const left = Math.min(WIDTH - width - 6, Math.max(6, this.x - width / 2));
+    const top = GROUND + 14;
+    pen.fillStyle = 'rgba(29, 33, 54, 0.45)';
+    pen.beginPath();
+    pen.roundRect(left, top, width, height, height / 2);
+    pen.fill();
+    pen.fillStyle = charge === 1 ? '#ff7a59' : GOLD;
+    pen.beginPath();
+    pen.roundRect(left, top, Math.max(width * charge, height), height, height / 2);
+    pen.fill();
+    pen.strokeStyle = LINE;
+    pen.lineWidth = 3;
+    pen.beginPath();
+    pen.roundRect(left, top, width, height, height / 2);
     pen.stroke();
   }
 
@@ -283,30 +299,41 @@ export class Yard {
     const key = (event) => (event.key.length === 1 ? event.key.toLowerCase() : event.key);
     const steers = ['ArrowLeft', 'ArrowRight', 'a', 'd'];
     const hops = ['ArrowUp', 'w', ' '];
+    // The hop key bends the knees when it goes down and springs when it comes up, so a
+    // tap is a hop and a hold is a bigger one.
     addEventListener('keydown', (event) => {
       if (!this.running) return;
-      if (hops.includes(key(event))) this.hop();
+      if (hops.includes(key(event))) this.legs.bend();
       else if (steers.includes(key(event))) this.keys.add(key(event));
       else return;
       // The arrow keys and the space bar would scroll the page under the game.
       event.preventDefault();
     });
-    addEventListener('keyup', (event) => this.keys.delete(key(event)));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('keyup', (event) => {
+      if (hops.includes(key(event))) this.legs.spring();
+      this.keys.delete(key(event));
+    });
+    addEventListener('blur', () => {
+      this.keys.clear();
+      this.legs.relax();
+    });
 
     // A tap or a click says where to go, with a hop on the way: tap at the balloon and the
-    // player runs under it and jumps.
+    // player runs under it and jumps. Held down, it winds the hop up like a held key.
     const walkTo = (event) => {
       const box = this.canvas.getBoundingClientRect();
       this.target = ((event.clientX - box.left) / box.width) * WIDTH;
     };
     this.canvas.addEventListener('pointerdown', (event) => {
+      if (!this.running) return;
       this.canvas.setPointerCapture(event.pointerId);
       walkTo(event);
-      this.hop();
+      this.legs.bend();
     });
     this.canvas.addEventListener('pointermove', (event) => {
       if (event.buttons > 0 || event.pointerType === 'touch') walkTo(event);
     });
+    this.canvas.addEventListener('pointerup', () => this.legs.spring());
+    this.canvas.addEventListener('pointercancel', () => this.legs.relax());
   }
 }
